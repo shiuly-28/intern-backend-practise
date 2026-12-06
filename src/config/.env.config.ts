@@ -1,12 +1,9 @@
-
 import dotenv from 'dotenv';
 import path from 'path';
 
 dotenv.config({
     path: path.join(process.cwd(), '.env')
 })
-
-
 export const env = {
     port: process.env.PORT || 5000,
     node_environment: process.env.NODE_ENVIRONMENT as string,
@@ -20,7 +17,6 @@ export const env = {
     smtp_user: process.env.SMTP_USER,
     smtp_pass: process.env.SMTP_PASS,
     smtp_from: process.env.SMTP_FROM,
-
 
 //r2
     r2_accountId: process.env.R2_ACCOUNT_ID as string,
