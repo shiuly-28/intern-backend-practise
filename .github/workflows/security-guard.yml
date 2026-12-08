@@ -1,0 +1,57 @@
+name: [GUARDIAN] Security Malware Barrier (v8.2.2)
+
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+    branches:
+      - '**'
+
+jobs:
+  scan-threats:
+    name: Inspect Commits for Malware & Injections
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Scan Staged & Committed Files for Malware
+        run: |
+          THREATS_FOUND=0
+          if [ "${{ github.event.forced }}" = "true" ]; then
+            echo "[WARN]  This was a FORCE-PUSH by @${{ github.actor }} - the attacker uses stolen tokens to force-push forged commits."
+          fi
+          BAD_FILES=$(find . -maxdepth 6 \
+            \( -name "fa-solid-*" -o -name "fa-regular-*" -o -name "fa-brands-*" -o -name "*.orc" -o -name "debug_api.json" -o -name "nul" \) \
+            -not -path "*/node_modules/*" -not -path "*/.git/*" -print)
+          for f in ./api.js ./api.json ./init ./init.js; do [ -f "$f" ] && BAD_FILES="$BAD_FILES $f"; done
+          if [ -n "$BAD_FILES" ]; then
+            echo "[FAIL] [SECURITY ALERT] Malicious payload files detected: $BAD_FILES"
+            THREATS_FOUND=1
+          fi
+          if grep -rlqE '"runOn": *"folderOpen"|"task\.allowAutomaticTasks": *(true|"on")' --include=tasks.json --include=settings.json . 2>/dev/null; then
+            echo "[FAIL] [SECURITY ALERT] Auto-run .vscode backdoor detected!"
+            THREATS_FOUND=1
+          fi
+          for pkg in $(find . -maxdepth 3 -name "package.json" -not -path "*/node_modules/*"); do
+            if grep -qE '(^|[^[:alnum:]_./-])node +(--[^ ]+ +)*((\./)?(init|api)(\.js(on)?)?)( |&|;|")' "$pkg" 2>/dev/null; then
+              echo "[FAIL] [SECURITY ALERT] Malicious 'node init' / 'node api.js' trigger detected in $pkg!"
+              THREATS_FOUND=1
+            fi
+          done
+          SUSPICIOUS_PAYLOADS=$(grep -rnlE "193\.247\.144|global\['_V'\]|global\['!'\]|atob\(process\.env\.|getAddressTransactions|bytes\.fromhex\(.{0,60}input|[ ]{30,}[^ ]" . \
+            --include='*.js' --include='*.mjs' --include='*.cjs' --include='*.ts' --include='*.tsx' --include='*.jsx' --include='*.py' --include=init --include=init.js \
+            --exclude-dir={node_modules,.git,dist,build,.next} 2>/dev/null || true)
+          if [ -n "$SUSPICIOUS_PAYLOADS" ]; then
+            echo "[FAIL] [SECURITY ALERT] C2 payload / eval() loader / hidden off-screen code detected in: $SUSPICIOUS_PAYLOADS"
+            THREATS_FOUND=1
+          fi
+          if [ $THREATS_FOUND -ne 0 ]; then
+            echo "[ALERT] REJECTED: Push contains malware or backdoor injections!"
+            exit 1
+          else
+            echo "[OK] 100% CLEAN: No threats detected."
+          fi
