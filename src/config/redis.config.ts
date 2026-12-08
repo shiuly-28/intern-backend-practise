@@ -1,9 +1,6 @@
 import { createClient } from "redis";
 import { env } from "./.env.config.js";
 
-
-
-
 const redisUrl = env.redis_url
 
 export const redisClient = createClient({
