@@ -2,6 +2,8 @@ import { createClient } from "redis";
 import { env } from "./.env.config.js";
 
 
+
+
 const redisUrl = env.redis_url
 
 export const redisClient = createClient({
@@ -12,7 +14,7 @@ export const redisClient = createClient({
         console.error('❌ Redis: Max reconnection attempts reached.');
         return new Error('Redis max retries exceeded');
       }
-      // Exponential backoff up to 3 seconds
+
       return Math.min(retries * 100, 3000);
     },
   },
