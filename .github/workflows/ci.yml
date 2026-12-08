@@ -14,13 +14,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # pnpm setup
+      # package.json 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
-        with:
-          version: 10 
 
-      # Node.js
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -30,10 +27,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      #Prisma Clien
       - name: Generate Prisma Client
         run: pnpm prisma generate
 
-      # TypeScript 
       - name: Type check & Build
         run: pnpm exec tsc --noEmit
