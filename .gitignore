@@ -33,3 +33,6 @@ debug_api.json
 # Environment variables & secrets (added by GitHub Guardian)
 .env.*
 dist
+
+# Keep the safe example template trackable
+!.env.example
